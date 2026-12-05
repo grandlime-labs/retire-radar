@@ -4,3 +4,6 @@ out/
 *.log
 .DS_Store
 .promptfoo/
+
+# Prebuilt web output (do not commit). Pages builds dist/web from the workflow.
+preview/

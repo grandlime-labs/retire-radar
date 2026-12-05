@@ -15,7 +15,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- The converters moved to `src/legacy/converters` and the converter page is labeled legacy. Behaviour is unchanged.
+- Rebranded the project to **retire-radar**, with the tagline "Paste your code and see which AI models, endpoints and features are retired or retiring, with the provider's date, replacement and source." The GitHub repository URL is still `grandlime-labs/openai-exit-kit` until a rename. The npm package has not been republished; `openai-exit-kit` remains a CLI alias.
+- The legacy converter shutdown table is now built from the OpenAI model entries in `data/deprecations.json` (replacements such as `gpt-6.2-sol` for the GPT-5 / o3 family and `gpt-6-luna` for the dated GPT-4o / GPT-4.1 snapshots).
+- Removed the committed `preview/` web build. Pages still deploys from `main` only via `.github/workflows/pages.yml`.
+
+- The converters moved to `src/legacy/converters` and the converter page is labeled legacy. Behaviour is otherwise unchanged.
 
 ## [0.1.1] — 2026-11-10
 

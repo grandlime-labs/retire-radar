@@ -118,7 +118,7 @@ $("zip").addEventListener("click", () => {
   if (!result) return;
   const tree: Record<string, Uint8Array> = {};
   for (const f of result.files) tree[f.path] = strToU8(f.content);
-  download("openai-exit-kit-output.zip", zipSync(tree) as unknown as BlobPart, "application/zip");
+  download("retire-radar-output.zip", zipSync(tree) as unknown as BlobPart, "application/zip");
 });
 
 $<HTMLInputElement>("pick-files").addEventListener("change", async (e) => {

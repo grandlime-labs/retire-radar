@@ -37,8 +37,12 @@ describe("parseInputs on the fixtures", () => {
 
 describe("deprecations", () => {
   it("flags models by shutdown date relative to now", () => {
-    expect(lookupShutdown("gpt-4o-mini-2024-07-18", NOW)).toMatchObject({ date: "2027-01-14", alreadyShutDown: false });
-    expect(lookupShutdown("o3-mini-2025-01-31", NOW)).toMatchObject({ alreadyShutDown: true });
+    expect(lookupShutdown("gpt-4o-mini-2024-07-18", NOW)).toMatchObject({ date: "2027-01-14", alreadyShutDown: false, replacement: "gpt-6-luna" });
+    expect(lookupShutdown("gpt-4o-2024-08-06", NOW)).toMatchObject({ date: "2027-01-14", replacement: "gpt-6-luna" });
+    expect(lookupShutdown("gpt-5", NOW)).toMatchObject({ date: "2026-12-11", alreadyShutDown: false, replacement: "gpt-6.2-sol" });
+    expect(lookupShutdown("o3", NOW)).toMatchObject({ date: "2026-12-11", replacement: "gpt-6.2-sol" });
+    expect(lookupShutdown("gpt-5-mini", NOW)).toMatchObject({ replacement: "gpt-6.1-terra" });
+    expect(lookupShutdown("o3-mini-2025-01-31", NOW)).toMatchObject({ alreadyShutDown: true, replacement: "gpt-5.6-sol" });
     expect(lookupShutdown("some-other-model", NOW)).toBeUndefined();
   });
 });
@@ -117,6 +121,7 @@ describe("runAll on the fixtures", () => {
     const cfg = parseYaml(r.files.find((f) => f.path === "promptfoo/news-headline-topic-classifier/promptfooconfig.yaml")!.content);
     const ids = cfg.providers.map((p: any) => p.id as string);
     expect(ids.some((i: string) => i.includes("gpt-4o-mini-2024-07-18"))).toBe(false);
+    expect(ids.some((i: string) => i.includes("gpt-6-luna"))).toBe(true);
   });
 
   it("returns a helpful message for unrecognized input", () => {

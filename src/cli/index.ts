@@ -8,23 +8,24 @@ import { DATA, createScanner, summarize, type Finding } from "../scanner/index";
 
 const VERSION = "0.2.0";
 
-const HELP = `openai-exit-kit ${VERSION}
-Scan code and config for retired or retiring AI model ids, API endpoints and features. Runs locally.
+const HELP = `retire-radar ${VERSION}
+Paste your code and see which AI models, endpoints and features are retired or retiring, with the provider's date, replacement and source. Runs locally. Free and open source.
 
 Usage:
-  openai-exit-kit scan <path...|-> [--json] [--today YYYY-MM-DD] [--no-fail]
+  retire-radar scan <path...|-> [--json] [--today YYYY-MM-DD] [--no-fail]
                                                                  Scan files/folders (or stdin with -) against the bundled
                                                                  deprecations.json. Exits 1 if anything is flagged, unless --no-fail.
 
 Legacy commands (OpenAI Evals / prompt-object migration, shut down 2026-11-30):
-  openai-exit-kit export  --out <dir> [--max-output-items N]       Download evals, runs, output items and datasets (GET requests only).
+  retire-radar export  --out <dir> [--max-output-items N]          Download evals, runs, output items and datasets (GET requests only).
                                                                  Needs OPENAI_API_KEY (optional: OPENAI_PROJECT, OPENAI_ORG, OPENAI_BASE_URL).
-  openai-exit-kit convert <path...> --out <dir>                   Evals export -> promptfoo projects (+ prompt objects -> code if present).
+  retire-radar convert <path...> --out <dir>                      Evals export -> promptfoo projects (+ prompt objects -> code if present).
         [--replace-deprecated] [--provider-prefix openai]
-  openai-exit-kit prompts <path...> --out <dir>                   Prompt objects (JSON) or .txt/.md prompts -> TypeScript + Python code.
-  openai-exit-kit models                                           Print the bundled model-shutdown table.
-  openai-exit-kit --help | --version
+  retire-radar prompts <path...> --out <dir>                      Prompt objects (JSON) or .txt/.md prompts -> TypeScript + Python code.
+  retire-radar models                                              Print the bundled OpenAI model-shutdown table used by the converters.
+  retire-radar --help | --version
 
+The \`openai-exit-kit\` command is the same binary (the npm package is still published under that name).
 Nothing is uploaded anywhere. 'scan', 'convert' and 'prompts' never call an API.
 `;
 
@@ -136,7 +137,7 @@ async function main(argv: string[]): Promise<number> {
   if (cmd === "--version" || flags.version) { process.stdout.write(VERSION + "\n"); return 0; }
 
   if (cmd === "models") {
-    process.stdout.write(`Model shutdown table (snapshot from developers.openai.com/api/docs/deprecations, read ${DEPRECATIONS_CHECKED}; re-check the page):\n`);
+    process.stdout.write(`OpenAI model shutdown table (from data/deprecations.json, sources read ${DEPRECATIONS_CHECKED}; re-check the official page):\n`);
     for (const s of SHUTDOWNS) process.stdout.write(`${s.date}  ${s.ids.join(", ")}${s.replacement ? `  ->  ${s.replacement}` : ""}\n`);
     return 0;
   }
@@ -160,7 +161,7 @@ async function main(argv: string[]): Promise<number> {
       log: (m) => process.stdout.write(m + "\n"),
     });
     for (const w of r.warnings) process.stderr.write(`warning: ${w}\n`);
-    process.stdout.write(`Done: ${r.evals} eval(s), ${r.runs} run(s), ${r.outputItems} output item(s), ${r.datasetFiles} dataset file(s) -> ${outDir}\nNext: openai-exit-kit convert ${out} --out promptfoo-out\n`);
+    process.stdout.write(`Done: ${r.evals} eval(s), ${r.runs} run(s), ${r.outputItems} output item(s), ${r.datasetFiles} dataset file(s) -> ${outDir}\nNext: retire-radar convert ${out} --out promptfoo-out\n`);
     return 0;
   }
 

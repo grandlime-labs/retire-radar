@@ -28,7 +28,7 @@ Regenerate synthetic fixtures with `npm run fixtures`.
 
 ## Project layout
 
-- `src/core` — parse, graders, convert, prompts, exporter, deprecations
+- `src/scanner` — scan logic; `src/checks` — plugin seam; `src/legacy/converters` — Evals/prompt converters; `data/deprecations.json` — cited dataset
 - `src/cli` — command-line tool
 - `web` — static landing (`index.html`) and converter (`convert.html`, `main.ts`)
 - `fixtures` — synthetic exports only
@@ -42,7 +42,7 @@ Regenerate synthetic fixtures with `npm run fixtures`.
 - Do not add payment, checkout, analytics SDKs, or any code that uploads user files. The scanner and converter pages must keep a Content-Security-Policy of `connect-src 'none'` and `form-action 'none'`.
 - Do not include real OpenAI exports, API keys, or customer data. Fixtures must stay synthetic. If you need a new shape, invent a redacted sample (see the "My export didn't convert" issue template).
 - Scanner data lives in `data/deprecations.json`. Every entry must come from an official provider deprecation page and cite it in `source_url`; set `last_checked` to the date you read that page, bump `data_version`/`data_date`, and keep `npm test` (which includes the schema test) green. No entries from blogs, news or memory.
-- The legacy converter keeps its own OpenAI-only table in `src/legacy/converters/deprecations.ts` (a snapshot read Nov 10, 2026). If you update it, set `DEPRECATIONS_CHECKED` to the date you re-read the page.
+- The legacy converter's OpenAI shutdown table in `src/legacy/converters/deprecations.ts` is derived from the OpenAI model entries in `data/deprecations.json`. Update the JSON, not a second copy of the dates.
 - New checks go in `src/checks/` behind the `Check` interface; see `src/checks/README.md`.
 - Keep changes focused. Open an issue first for large features (Agent Builder support is the obvious one).
 

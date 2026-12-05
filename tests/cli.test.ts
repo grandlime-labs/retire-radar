@@ -16,7 +16,8 @@ beforeAll(() => {
 
 describe("CLI end to end on the fixtures", () => {
   it("prints help and version", () => {
-    expect(run(["--help"]).stdout).toContain("openai-exit-kit export");
+    expect(run(["--help"]).stdout).toContain("retire-radar export");
+    expect(run(["--help"]).stdout).toContain("openai-exit-kit");
     expect(run(["--version"]).stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/);
     expect(run(["models"]).stdout).toContain("gpt-4o-mini-2024-07-18");
   });

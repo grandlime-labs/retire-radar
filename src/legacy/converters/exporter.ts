@@ -29,7 +29,7 @@ export async function exportEvals(o: ExportOptions): Promise<ExportResult> {
   const sleep = o.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const log = o.log ?? (() => {});
   const warnings: string[] = [];
-  const headers: Record<string, string> = { Authorization: `Bearer ${o.apiKey}`, "User-Agent": "openai-exit-kit/0.1" };
+  const headers: Record<string, string> = { Authorization: `Bearer ${o.apiKey}`, "User-Agent": "retire-radar/0.2.0" };
   if (o.organization) headers["OpenAI-Organization"] = o.organization;
   if (o.project) headers["OpenAI-Project"] = o.project;
 

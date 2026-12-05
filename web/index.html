@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AI deprecation scanner: find retired and retiring model ids in your code</title>
-  <meta name="description" content="Free, open-source scanner. Paste code or config and see which AI model ids, API endpoints and platform features are retired or retiring, with the provider's date, source and suggested replacement. Runs in your browser." />
+  <title>retire-radar — Paste your code and see which AI models, endpoints and features are retired or retiring</title>
+  <meta name="description" content="Paste your code and see which AI models, endpoints and features are retired or retiring, with the provider's date, replacement and source. Free and open source. Runs in your browser." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <nav class="topnav">
-    <a class="brand" href="./index.html">AI deprecation scanner</a>
+    <a class="brand" href="./index.html">retire-radar</a>
     <span><a href="./convert.html">Legacy Evals converter</a> · <a href="https://github.com/grandlime-labs/openai-exit-kit">GitHub</a></span>
   </nav>
 
   <header class="hero">
     <p class="eyebrow">Free and open source. MIT licensed. Nothing is uploaded.</p>
-    <h1>Find retired and retiring AI models, endpoints and features in your code.</h1>
-    <p class="sub">Paste code, config or a dependency file. The scanner checks it against a bundled, cited list of provider deprecations and shows the shutdown date, whether it has already passed, the provider's suggested replacement and the official page it came from.</p>
-    <p class="privacy"><strong>Privacy:</strong> the scan runs in your browser. This page is served with a Content-Security-Policy of <code>connect-src 'none'</code>, so it cannot send what you paste anywhere.</p>
+    <h1>retire-radar</h1>
+    <p class="sub">Paste your code and see which AI models, endpoints and features are retired or retiring, with the provider's date, replacement and source.</p>
+    <p class="privacy"><strong>Privacy:</strong> the scan runs in your browser against a bundled, cited list of provider deprecations. This page is served with a Content-Security-Policy of <code>connect-src 'none'</code>, so it cannot send what you paste anywhere.</p>
   </header>
 
   <main>
@@ -62,6 +62,7 @@
 
   <footer>
     <p>MIT licensed. Free and open source. <a href="./convert.html">Legacy OpenAI Evals and prompt-object converter</a> · <a href="https://github.com/grandlime-labs/openai-exit-kit">Source</a>.</p>
+    <p>Follow <a href="https://x.com/GrandLimeLabs">@GrandLimeLabs on X</a>.</p>
   </footer>
   <script type="module" src="./scan.ts"></script>
 </body>

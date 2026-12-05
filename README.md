@@ -1,16 +1,18 @@
 <p align="center"><img src="assets/logo.png" alt="Grand Lime Labs" width="120"></p>
 
-# OpenAI Exit Kit: AI deprecation scanner
+# retire-radar
 
-Paste code or config and see which AI model ids, API endpoints and platform features are **retired** or **retiring**. Each finding shows the provider's shutdown date, whether that date has passed, the provider's suggested replacement, and a link to the official page the entry came from.
+Paste your code and see which AI models, endpoints and features are retired or retiring, with the provider's date, replacement and source.
 
 - **Browser scanner.** A static page. The scan runs in your browser against a bundled data file; the page's Content-Security-Policy (`connect-src 'none'`) blocks all network requests, so pasted text cannot leave the page.
-- **CLI.** `openai-exit-kit scan <path...>` scans files or folders (or stdin) and exits non-zero when it finds something, so it can run in CI.
+- **CLI.** `retire-radar scan <path...>` (also installed as `openai-exit-kit`) scans files or folders (or stdin) and exits non-zero when it finds something, so it can run in CI.
 - **JS module.** `src/scanner` exports `scan()`, `createScanner()` and `validateData()`. No I/O, no dependencies.
 - **Cited data.** One versioned file, [`data/deprecations.json`](data/deprecations.json), seeded only from official provider deprecation pages. Every entry carries its `source_url` and `last_checked` date.
 - **Legacy converters.** The original OpenAI Evals → promptfoo and stored-prompt → code converters still work (see [Legacy converters](#legacy-openai-evals-and-prompt-object-converters)).
 
-This project is free and open source (MIT). It is not affiliated with OpenAI, Anthropic or Google.
+This project is **free and open source** (MIT). There is no paid tier and the tool does not take payment. It is not affiliated with OpenAI, Anthropic or Google.
+
+More free dev tools are coming from GrandLime Labs. Follow [@GrandLimeLabs on X](https://x.com/GrandLimeLabs).
 
 ## Using the scanner
 
@@ -40,7 +42,7 @@ src/app.ts:12:34  gpt-5  [openai model] retiring 2026-12-11 (in 6 days)  ->  gpt
 
 `scan` skips dot-folders, `node_modules`, `dist`, `build`, `out`, `coverage`, `target`, `vendor`, binary files and files over 2 MB. It exits 1 if anything is flagged (use `--no-fail` to always exit 0). `--today YYYY-MM-DD` sets the date used for retired vs retiring.
 
-The npm package `openai-exit-kit` on the registry is still the older 0.1.1 converter-only CLI; `scan` is only available from source for now.
+The npm package on the registry is still [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) 0.1.1 (converter-only). `scan` and the `retire-radar` command are available from source for now. Nothing has been published under the new name.
 
 ### JS module
 
@@ -112,14 +114,14 @@ These were the original purpose of this repo. OpenAI shut down the Evals API and
 
 ### Quick start
 
-Requires Node 20+. The CLI is on npm as [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit):
+Requires Node 20+. From a clone of this repo, the command is `retire-radar` (or `openai-exit-kit`, the same binary). The registry package is still the older [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) 0.1.1 converter-only CLI:
 
 ```bash
 # 1. Export from OpenAI (read-only). Use a key for the project that owns the evals.
-OPENAI_API_KEY=sk-... npx openai-exit-kit export --out evals-export
+OPENAI_API_KEY=sk-... node dist/cli/index.js export --out evals-export
 
 # 2. Convert to promptfoo projects (+ prompt objects if they are in the folder)
-npx openai-exit-kit convert evals-export --out promptfoo-out
+node dist/cli/index.js convert evals-export --out promptfoo-out
 
 # 3. Validate without any API key, then run a real eval when you are ready.
 #    promptfoo will call your model provider; that provider bills you. This tool does not.
@@ -145,10 +147,10 @@ npm run verify:promptfoo
 #### CLI reference
 
 ```
-openai-exit-kit export  --out <dir> [--max-output-items N]
-openai-exit-kit convert <path...> --out <dir> [--replace-deprecated] [--provider-prefix openai]
-openai-exit-kit prompts <path...> --out <dir>
-openai-exit-kit models
+retire-radar export  --out <dir> [--max-output-items N]
+retire-radar convert <path...> --out <dir> [--replace-deprecated] [--provider-prefix openai]
+retire-radar prompts <path...> --out <dir>
+retire-radar models
 ```
 
 `export` reads `OPENAI_API_KEY` (required) and optionally `OPENAI_PROJECT`, `OPENAI_ORG` and `OPENAI_BASE_URL`. It retries 429/5xx responses with backoff. The key is only sent to the base URL. If you want to inspect what it does, read `src/legacy/converters/exporter.ts`: it is about 100 lines and only calls `GET /evals`, `/evals/{id}`, `/evals/{id}/runs`, `/evals/{id}/runs/{run}/output_items` and `/files/{id}/content`.
@@ -195,7 +197,7 @@ Accepted shapes (anything with `messages`, `input`, `instructions`, or `template
 
 Manual graders fail on purpose so a result can never look green because a grader was not migrated. Every mapping and caveat is repeated in the generated `MIGRATION_REPORT.md`.
 
-Model ids that are being shut down are flagged in the converter reports from the converter's own dated table (`src/legacy/converters/deprecations.ts`, an OpenAI-only snapshot read on Nov 10, 2026). `--replace-deprecated` swaps in the replacement listed there. That table is kept as is for the legacy converter; the scanner uses `data/deprecations.json`.
+Model ids that are being shut down are flagged in the converter reports from the OpenAI model entries in [`data/deprecations.json`](data/deprecations.json), via `src/legacy/converters/deprecations.ts`. `--replace-deprecated` swaps in the provider's suggested replacement (for example `gpt-6.2-sol` for `gpt-5`/`o3`, and `gpt-6-luna` for the dated GPT-4o and GPT-4.1 snapshots).
 
 ### Verification that runs without a paid API
 
@@ -226,9 +228,7 @@ Layout: `data` (deprecations.json + schema), `src/scanner` (scan logic), `src/ch
 
 `npm run build:web` writes `dist/web`: the **scanner** at `index.html` and the legacy **converter** at `convert.html`. Asset paths are relative, so it works under a sub-path. Both pages are built with a Content-Security-Policy of `connect-src 'none'` and `form-action 'none'`. Never loosen it.
 
-GitHub Pages is deployed from `main` by `.github/workflows/pages.yml`. For Cloudflare Pages: build command `npm run build:web`, output directory `dist/web`, `NODE_VERSION=22`.
-
-`preview/` holds a prebuilt copy of the web app (`npm run build:preview`) so the branch can be previewed without touching Pages. It is a build output; regenerate it after changing `web/` or `data/`.
+GitHub Pages is deployed from `main` only, by `.github/workflows/pages.yml` (`npm run build:web`, output `dist/web`, base path set by `actions/configure-pages`). This branch does not change Pages settings or deploy the live site. For Cloudflare Pages: build command `npm run build:web`, output directory `dist/web`, `NODE_VERSION=22`.
 
 ## Contributing and security
 
