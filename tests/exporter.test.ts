@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { exportEvals } from "../src/core/exporter";
-import { runAll } from "../src/core/index";
+import { exportEvals } from "../src/legacy/converters/exporter";
+import { runAll } from "../src/legacy/converters/index";
 import { startMockOpenAI } from "../scripts/mock-openai.mjs";
 
 describe("exportEvals against a local mock API", () => {

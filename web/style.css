@@ -44,3 +44,19 @@ a.btn.secondary { color: var(--accent); }
 .notify-steps { padding-left: 1.2em; }
 .notify-steps li { margin: 0.6em 0; }
 .notify-steps div { margin-top: 0.2em; }
+
+/* scanner */
+.code-input { width: 100%; margin-top: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); font: .85rem/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+.row.start { justify-content: flex-start; align-items: center; }
+.asof { margin-left: auto; font-size: .9rem; color: var(--muted); }
+.asof input { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+td .muted { font-size: .8rem; }
+.status { font-weight: 600; white-space: nowrap; }
+.status.retired { color: #b3261e; }
+.status.retiring { color: var(--warn); }
+@media (prefers-color-scheme: dark) { .status.retired { color: #ff8a80; } }
+td:nth-child(5) { white-space: nowrap; }

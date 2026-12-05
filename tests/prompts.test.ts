@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
-import { convertPrompts, extractVariables, parseInputs } from "../src/core/index";
+import { convertPrompts, extractVariables, parseInputs } from "../src/legacy/converters/index";
 import { ROOT, promptFixtures } from "./helpers";
 
 const parsed = parseInputs(promptFixtures());

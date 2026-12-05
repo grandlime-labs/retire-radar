@@ -1,16 +1,22 @@
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { convertPrompts, parseInputs, runAll } from "../core/index";
-import { exportEvals } from "../core/exporter";
-import { DEPRECATIONS_CHECKED, SHUTDOWNS } from "../core/deprecations";
-import type { InputFile } from "../core/types";
+import { convertPrompts, parseInputs, runAll } from "../legacy/converters/index";
+import { exportEvals } from "../legacy/converters/exporter";
+import { DEPRECATIONS_CHECKED, SHUTDOWNS } from "../legacy/converters/deprecations";
+import type { InputFile } from "../legacy/converters/types";
+import { DATA, createScanner, summarize, type Finding } from "../scanner/index";
 
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 
 const HELP = `openai-exit-kit ${VERSION}
-Move off the OpenAI Evals / prompt-object shutdowns (2026-11-30). Runs locally; reads files, writes files.
+Scan code and config for retired or retiring AI model ids, API endpoints and features. Runs locally.
 
 Usage:
+  openai-exit-kit scan <path...|-> [--json] [--today YYYY-MM-DD] [--no-fail]
+                                                                 Scan files/folders (or stdin with -) against the bundled
+                                                                 deprecations.json. Exits 1 if anything is flagged, unless --no-fail.
+
+Legacy commands (OpenAI Evals / prompt-object migration, shut down 2026-11-30):
   openai-exit-kit export  --out <dir> [--max-output-items N]       Download evals, runs, output items and datasets (GET requests only).
                                                                  Needs OPENAI_API_KEY (optional: OPENAI_PROJECT, OPENAI_ORG, OPENAI_BASE_URL).
   openai-exit-kit convert <path...> --out <dir>                   Evals export -> promptfoo projects (+ prompt objects -> code if present).
@@ -19,7 +25,7 @@ Usage:
   openai-exit-kit models                                           Print the bundled model-shutdown table.
   openai-exit-kit --help | --version
 
-Nothing is uploaded anywhere. 'convert' and 'prompts' never call an API.
+Nothing is uploaded anywhere. 'scan', 'convert' and 'prompts' never call an API.
 `;
 
 function walk(p: string, out: string[] = []): string[] {
@@ -64,11 +70,63 @@ function parseArgs(argv: string[]): Args {
     if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=");
       if (v !== undefined) flags[k] = v;
-      else if (["replace-deprecated", "help", "version"].includes(k)) flags[k] = true;
+      else if (["replace-deprecated", "help", "version", "json", "no-fail"].includes(k)) flags[k] = true;
       else flags[k] = argv[++i] ?? "";
     } else positional.push(a);
   }
   return { positional, flags };
+}
+
+const SCAN_SKIP_DIRS = new Set(["node_modules", "dist", "build", "out", "coverage", "target", "vendor"]);
+const SCAN_MAX_BYTES = 2_000_000;
+
+function scanFiles(p: string, out: string[] = []): string[] {
+  const st = statSync(p);
+  if (st.isDirectory()) {
+    for (const n of readdirSync(p).sort()) {
+      if (n.startsWith(".") || SCAN_SKIP_DIRS.has(n)) continue;
+      scanFiles(join(p, n), out);
+    }
+  } else if (st.size <= SCAN_MAX_BYTES) out.push(p);
+  return out;
+}
+
+function readStdin(): string {
+  try { return readFileSync(0, "utf8"); } catch { return ""; }
+}
+
+function runScan(paths: string[], flags: Record<string, string | true>): number {
+  if (!paths.length) { process.stderr.write("Give at least one file or folder to scan, or - for stdin.\n"); return 1; }
+  let now = new Date();
+  if (typeof flags.today === "string") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(flags.today)) { process.stderr.write("--today must be YYYY-MM-DD.\n"); return 1; }
+    now = new Date(flags.today + "T12:00:00Z");
+  }
+  const scanner = createScanner(DATA);
+  const findings: Finding[] = [];
+  let files = 0;
+  for (const p of paths) {
+    if (p === "-") { files++; findings.push(...scanner.scan(readStdin(), { now, file: "<stdin>" })); continue; }
+    for (const f of scanFiles(resolve(p))) {
+      const buf = readFileSync(f);
+      if (buf.includes(0)) continue; // binary
+      files++;
+      findings.push(...scanner.scan(buf.toString("utf8"), { now, file: relative(process.cwd(), f) || f }));
+    }
+  }
+  const sum = summarize(findings);
+  if (flags.json === true) {
+    process.stdout.write(JSON.stringify({ data_version: DATA.data_version, today: now.toISOString().slice(0, 10), files, ...sum,
+      items: sum.items.map((i) => ({ id: i.entry.id, status: i.status, days_until: i.days_until, count: i.count })),
+      findings: findings.map((f) => ({ file: f.file, line: f.line, column: f.column, match: f.match, id: f.entry.id, provider: f.entry.provider, item: f.entry.item, kind: f.entry.kind, status: f.status, retire_date: f.entry.retire_date, replacement: f.entry.replacement, source_url: f.entry.source_url })) }, null, 2) + "\n");
+  } else {
+    for (const f of findings) {
+      const when = f.status === "retired" ? `retired ${f.entry.retire_date}` : `retiring ${f.entry.retire_date} (in ${f.days_until} day${f.days_until === 1 ? "" : "s"})`;
+      process.stdout.write(`${f.file}:${f.line}:${f.column}  ${f.match}  [${f.entry.provider} ${f.entry.kind}] ${when}  ->  ${f.entry.replacement}\n    source: ${f.entry.source_url}\n`);
+    }
+    process.stdout.write(`${files} file(s) scanned with deprecations data ${DATA.data_version}: ${sum.total} finding(s), ${sum.retired} retired, ${sum.retiring} retiring.\n`);
+  }
+  return sum.total && flags["no-fail"] !== true ? 1 : 0;
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -82,6 +140,8 @@ async function main(argv: string[]): Promise<number> {
     for (const s of SHUTDOWNS) process.stdout.write(`${s.date}  ${s.ids.join(", ")}${s.replacement ? `  ->  ${s.replacement}` : ""}\n`);
     return 0;
   }
+
+  if (cmd === "scan") return runScan(positional, flags);
 
   const out = typeof flags.out === "string" && flags.out ? flags.out : "";
   if (!out) { process.stderr.write("Missing --out <dir>.\n\n" + HELP); return 1; }

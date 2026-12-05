@@ -1,5 +1,5 @@
 import { zipSync, strToU8 } from "fflate";
-import { runAll, type InputFile, type RunAllResult } from "../src/core/index";
+import { runAll, type InputFile, type RunAllResult } from "../src/legacy/converters/index";
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);

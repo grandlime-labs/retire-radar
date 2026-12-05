@@ -3,62 +3,66 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OpenAI Exit Kit — free converter for Evals and stored prompts</title>
-  <meta name="description" content="Free, open-source converter. Turn an OpenAI Evals export into promptfoo projects and stored prompt objects into TypeScript and Python. Runs fully in your browser; files never leave your machine." />
+  <title>AI deprecation scanner: find retired and retiring model ids in your code</title>
+  <meta name="description" content="Free, open-source scanner. Paste code or config and see which AI model ids, API endpoints and platform features are retired or retiring, with the provider's date, source and suggested replacement. Runs in your browser." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <nav class="topnav">
-    <a class="brand" href="./index.html">OpenAI Exit Kit</a>
-    <a href="https://github.com/grandlime-labs/openai-exit-kit">GitHub</a>
+    <a class="brand" href="./index.html">AI deprecation scanner</a>
+    <span><a href="./convert.html">Legacy Evals converter</a> · <a href="https://github.com/grandlime-labs/openai-exit-kit">GitHub</a></span>
   </nav>
 
   <header class="hero">
-    <p class="eyebrow">Free and open source. MIT licensed. No account required.</p>
-    <h1>OpenAI is shutting down Evals and stored prompts on Nov 30, 2026. Get your work out first.</h1>
-    <p class="sub">This tool turns an OpenAI Evals export into a promptfoo project for each eval (config, tests, graders, and a migration report), and turns stored prompt objects into plain TypeScript and Python functions.</p>
-    <p class="privacy"><strong>Privacy:</strong> the converter runs fully in your browser. Your files never leave your machine. The converter page is locked so the browser blocks every network request from it (CSP <code>connect-src 'none'</code>).</p>
-    <div class="cta-row">
-      <a class="btn large" href="./convert.html">Try it</a>
-      <a class="btn secondary large" href="https://github.com/grandlime-labs/openai-exit-kit">View on GitHub</a>
-    </div>
-    <p class="fine">Shutdown dates: <a href="https://developers.openai.com/api/docs/deprecations" rel="noopener">OpenAI deprecations page</a> (re-checked Nov 19, 2026): the Evals dashboard, API and eval graders, plus <code>/v1/prompts</code> and reusable prompt objects, all shut down on Nov 30, 2026. This project is not affiliated with OpenAI or promptfoo.</p>
+    <p class="eyebrow">Free and open source. MIT licensed. Nothing is uploaded.</p>
+    <h1>Find retired and retiring AI models, endpoints and features in your code.</h1>
+    <p class="sub">Paste code, config or a dependency file. The scanner checks it against a bundled, cited list of provider deprecations and shows the shutdown date, whether it has already passed, the provider's suggested replacement and the official page it came from.</p>
+    <p class="privacy"><strong>Privacy:</strong> the scan runs in your browser. This page is served with a Content-Security-Policy of <code>connect-src 'none'</code>, so it cannot send what you paste anywhere.</p>
   </header>
 
   <main>
-    <section class="panel" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <ul>
-        <li>Reads eval definitions, run objects, output items, and dataset files.</li>
-        <li>Maps <code>string_check</code>, <code>text_similarity</code>, <code>label_model</code>, <code>score_model</code>, <code>python</code>, and <code>multi</code> graders to promptfoo assertions, and labels each mapping exact, approximate, or manual.</li>
-        <li>Turns stored prompt objects (versions and variables) into typed functions you can keep in git.</li>
-        <li>Also ships as a command-line tool, including a read-only exporter that only makes GET requests.</li>
-      </ul>
-      <p class="muted">It does not call a model, compute scores, or migrate Agent Builder workflows. Manual graders are written as failing placeholders on purpose, so a result can never look green because a grader was skipped.</p>
+    <section class="panel" aria-labelledby="in-h">
+      <h2 id="in-h">1. Paste code or config</h2>
+      <label for="input" class="muted">Text to scan</label>
+      <textarea id="input" class="code-input" rows="12" spellcheck="false" placeholder='client.responses.create({ model: "gpt-5", input: "..." })'></textarea>
+      <div class="row start">
+        <button id="scan" class="btn" type="button">Scan</button>
+        <button id="sample" class="btn secondary" type="button">Load a sample</button>
+        <button id="clear" class="btn ghost" type="button">Clear</button>
+        <label class="asof">As of <input id="asof" type="date" /></label>
+      </div>
+      <p class="muted">Status uses today's date (UTC) unless you pick another date. Scans also run as you type.</p>
     </section>
 
-    <section class="panel" aria-labelledby="notify-h">
-      <h2 id="notify-h">Get notified</h2>
-      <p>No sign-up. GitHub tells you when there's news.</p>
-      <ol class="notify-steps">
-        <li>
-          <strong>Watch releases.</strong> On the repo, click <em>Watch</em> → <em>Custom</em> → check <em>Releases</em> → <em>Apply</em>.
-          GitHub will email you when a new version is published (for example, Agent Builder support).
-          <div><a href="https://github.com/grandlime-labs/openai-exit-kit/subscription">Open the Watch settings</a></div>
-        </li>
-        <li>
-          <strong>Want Agent Builder support?</strong> Subscribe to the pinned Discussion
-          “Notify me about Agent Builder support”.
-          <div><a href="https://github.com/grandlime-labs/openai-exit-kit/discussions">Open Discussions</a></div>
-        </li>
-      </ol>
+    <section id="results" class="panel" aria-labelledby="out-h" aria-live="polite">
+      <h2 id="out-h">2. Results</h2>
+      <p id="summary">Nothing scanned yet.</p>
+      <div class="table-wrap">
+        <table id="table" hidden>
+          <thead><tr><th>Line</th><th>Found</th><th>Provider</th><th>Status</th><th>Date</th><th>Suggested replacement</th><th>Source</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="data-h">
+      <h2 id="data-h">About the data</h2>
+      <p id="data-meta" class="muted"></p>
+      <ul>
+        <li>Every entry is taken from an official provider deprecation page and links to it. Dates can change; check the source before you rely on one.</li>
+        <li>Model ids are matched as whole, case-sensitive tokens, so <code>gpt-5</code> does not match <code>gpt-5-mini</code> or <code>gpt-5.1</code>. Undated aliases are only flagged when the provider's page lists them.</li>
+        <li>Dates apply to the provider's own API. Cloud resellers (for example Amazon Bedrock or Vertex AI) can have different dates and id formats.</li>
+        <li>Google lists the <em>earliest possible</em> shutdown date for Gemini API models.</li>
+        <li>The list lives in <a href="https://github.com/grandlime-labs/openai-exit-kit/blob/scanner-refactor/data/deprecations.json"><code>data/deprecations.json</code></a>. Corrections with a link to the official page are welcome.</li>
+      </ul>
+      <p class="muted">Not affiliated with OpenAI, Anthropic or Google.</p>
     </section>
   </main>
 
   <footer>
-    <p>MIT licensed. Free and open source. There is no paid tier and this site does not take payment. <a href="./convert.html">Try the converter</a> · <a href="https://github.com/grandlime-labs/openai-exit-kit">Source</a>.</p>
-    <p>More free dev tools are coming from GrandLime Labs. Follow <a href="https://x.com/GrandLimeLabs">@GrandLimeLabs on X</a>.</p>
+    <p>MIT licensed. Free and open source. <a href="./convert.html">Legacy OpenAI Evals and prompt-object converter</a> · <a href="https://github.com/grandlime-labs/openai-exit-kit">Source</a>.</p>
   </footer>
+  <script type="module" src="./scan.ts"></script>
 </body>
 </html>

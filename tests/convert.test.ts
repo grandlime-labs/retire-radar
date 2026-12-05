@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
-import { parseInputs, parseJsonl, runAll } from "../src/core/index";
-import { lookupShutdown } from "../src/core/deprecations";
+import { parseInputs, parseJsonl, runAll } from "../src/legacy/converters/index";
+import { lookupShutdown } from "../src/legacy/converters/deprecations";
 import { evalFixtures, promptFixtures } from "./helpers";
 
 const NOW = new Date("2026-11-10T12:00:00Z");

@@ -7,14 +7,12 @@ import { defineConfig, type IndexHtmlTransformContext, type Plugin } from "vite"
 // network requests (fetch/XHR/WebSocket), so "your files never leave your browser"
 // is enforced by the browser, not just promised. form-action 'none' blocks form posts.
 //
-// The landing page uses the same policy today because the optional email form is not
-// wired up. If a maintainer later enables Formspree/Tally/Buttondown, loosen ONLY
-// LANDING_CSP (and the `/` plus `/index.html` rules in web/public/_headers):
-//   form-action https://formspree.io
-// Never change CONVERTER_CSP.
+// The scanner page (index.html) uses the same locked-down policy: the deprecations data is
+// bundled into the script, so scanning needs no network access at all.
+// Never loosen CONVERTER_CSP.
 const CONVERTER_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
-const LANDING_CSP = CONVERTER_CSP;
+const SCANNER_CSP = CONVERTER_CSP;
 
 const webRoot = path.dirname(fileURLToPath(new URL("./web/index.html", import.meta.url)));
 
@@ -23,12 +21,12 @@ const cspPlugin = (): Plugin => ({
   apply: "build",
   transformIndexHtml: (_html, ctx: IndexHtmlTransformContext) => {
     const p = (ctx.path || ctx.filename || "").replaceAll("\\", "/");
-    const csp = p.endsWith("convert.html") ? CONVERTER_CSP : LANDING_CSP;
+    const csp = p.endsWith("convert.html") ? CONVERTER_CSP : SCANNER_CSP;
     return [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: csp }, injectTo: "head-prepend" }];
   },
 });
 
-// Multi-page: landing at index.html, converter at convert.html.
+// Multi-page: scanner at index.html, legacy converter at convert.html.
 // Default base is relative so local preview and non-Pages hosts work. The GitHub Pages
 // workflow sets GITHUB_PAGES_BASE to the project path (e.g. /openai-exit-kit/).
 function pagesBase(): string {

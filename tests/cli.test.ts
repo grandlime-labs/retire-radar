@@ -1,5 +1,5 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -74,5 +74,26 @@ describe("CLI end to end on the fixtures", () => {
     } finally {
       await mock.close();
     }
+  });
+});
+
+describe("CLI scan", () => {
+  it("scans files, prints findings and exits 1 when something is flagged", () => {
+    const dir = mkdtempSync(join(tmpdir(), "exitkit-scan-"));
+    writeFileSync(join(dir, "app.ts"), `const m = "gpt-5";\nconst ok = "gpt-6.2-sol";\n`);
+    const r = run(["scan", dir, "--today", "2026-12-05"]);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain("app.ts:1:12  gpt-5");
+    expect(r.stdout).toContain("retiring 2026-12-11 (in 6 days)");
+    expect(r.stdout).toContain("1 finding(s), 0 retired, 1 retiring");
+    const j = JSON.parse(run(["scan", dir, "--today", "2026-12-12", "--json", "--no-fail"]).stdout);
+    expect(j).toMatchObject({ total: 1, retired: 1, retiring: 0 });
+    expect(j.findings[0]).toMatchObject({ id: "openai:gpt-5", status: "retired", source_url: "https://developers.openai.com/api/docs/deprecations" });
+  });
+
+  it("exits 0 when nothing is flagged", () => {
+    const dir = mkdtempSync(join(tmpdir(), "exitkit-scan-"));
+    writeFileSync(join(dir, "ok.py"), `model = "gpt-6.2-sol"\n`);
+    expect(run(["scan", dir]).status).toBe(0);
   });
 });

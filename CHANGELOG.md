@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] — 0.2.0 (branch `scanner-refactor`)
+
+### Added
+
+- Browser-side AI deprecation scanner (`index.html`): paste code or config to find retired or retiring model ids, API endpoints and platform features, with the provider's date, status as of today (or a chosen date), suggested replacement and official source link. Runs offline under `connect-src 'none'`.
+- `data/deprecations.json` (schema version 1, data version 2026.12.05) and `data/deprecations.schema.json`, seeded from the official OpenAI, Anthropic and Google Gemini API deprecation pages read on 2026-12-05.
+- `src/scanner` module (`scan`, `createScanner`, `summarize`, `validateData`) with an injectable clock.
+- `openai-exit-kit scan <path...|->` CLI command with `--json`, `--today` and `--no-fail`.
+- `src/checks` plugin interface for further checks.
+- Scanner and data-schema tests.
+
+### Changed
+
+- The converters moved to `src/legacy/converters` and the converter page is labeled legacy. Behaviour is unchanged.
+
 ## [0.1.1] — 2026-11-10
 
 ### Changed

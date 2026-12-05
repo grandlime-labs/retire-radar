@@ -1,7 +1,7 @@
 {
   "name": "openai-exit-kit",
-  "version": "0.1.1",
-  "description": "Move OpenAI Evals and stored prompt objects to promptfoo and plain TypeScript/Python before the 2026-11-30 shutdown. Runs locally; nothing is uploaded.",
+  "version": "0.2.0",
+  "description": "Scan code and config for retired or retiring AI model ids, API endpoints and platform features, with cited shutdown dates and replacements. Also includes the legacy OpenAI Evals and prompt-object converters. Runs locally; nothing is uploaded.",
   "type": "module",
   "license": "MIT",
   "author": "openai-exit-kit contributors",
@@ -23,6 +23,8 @@
     "dev": "vite",
     "build:web": "tsc --noEmit && vite build",
     "build:cli": "node scripts/build-cli.mjs",
+    "build:preview": "vite build --outDir ../preview --emptyOutDir",
+    "scan": "node dist/cli/index.js scan",
     "build": "npm run build:web && npm run build:cli",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -44,7 +46,12 @@
     "yaml": "^2.9.1"
   },
   "keywords": [
+    "deprecations",
+    "model-retirement",
+    "scanner",
     "openai",
+    "anthropic",
+    "gemini",
     "evals",
     "promptfoo",
     "migration",
@@ -52,6 +59,7 @@
   ],
   "files": [
     "dist/cli",
+    "data",
     "README.md",
     "LICENSE"
   ],

@@ -1,28 +1,116 @@
 <p align="center"><img src="assets/logo.png" alt="Grand Lime Labs" width="120"></p>
 
-# OpenAI Exit Kit
+# OpenAI Exit Kit: AI deprecation scanner
 
-Move your OpenAI **Evals** and stored **prompt objects** somewhere you control before OpenAI's shutdown date, **Nov 30, 2026**.
+Paste code or config and see which AI model ids, API endpoints and platform features are **retired** or **retiring**. Each finding shows the provider's shutdown date, whether that date has passed, the provider's suggested replacement, and a link to the official page the entry came from.
+
+- **Browser scanner.** A static page. The scan runs in your browser against a bundled data file; the page's Content-Security-Policy (`connect-src 'none'`) blocks all network requests, so pasted text cannot leave the page.
+- **CLI.** `openai-exit-kit scan <path...>` scans files or folders (or stdin) and exits non-zero when it finds something, so it can run in CI.
+- **JS module.** `src/scanner` exports `scan()`, `createScanner()` and `validateData()`. No I/O, no dependencies.
+- **Cited data.** One versioned file, [`data/deprecations.json`](data/deprecations.json), seeded only from official provider deprecation pages. Every entry carries its `source_url` and `last_checked` date.
+- **Legacy converters.** The original OpenAI Evals → promptfoo and stored-prompt → code converters still work (see [Legacy converters](#legacy-openai-evals-and-prompt-object-converters)).
+
+This project is free and open source (MIT). It is not affiliated with OpenAI, Anthropic or Google.
+
+## Using the scanner
+
+### In the browser
+
+Open the scanner page (`index.html` from `npm run build:web`, or `npm run dev` locally), paste text, and read the table. Use **As of** to see the status on another date.
+
+### CLI
+
+Requires Node 20+. From a clone:
+
+```bash
+npm install
+npm run build:cli
+node dist/cli/index.js scan src/ config/ --today 2026-12-05
+cat app.py | node dist/cli/index.js scan -
+node dist/cli/index.js scan . --json --no-fail > deprecations-report.json
+```
+
+Example output:
+
+```
+src/app.ts:12:34  gpt-5  [openai model] retiring 2026-12-11 (in 6 days)  ->  gpt-6.2-sol
+    source: https://developers.openai.com/api/docs/deprecations
+1 file(s) scanned with deprecations data 2026.12.05: 1 finding(s), 0 retired, 1 retiring.
+```
+
+`scan` skips dot-folders, `node_modules`, `dist`, `build`, `out`, `coverage`, `target`, `vendor`, binary files and files over 2 MB. It exits 1 if anything is flagged (use `--no-fail` to always exit 0). `--today YYYY-MM-DD` sets the date used for retired vs retiring.
+
+The npm package `openai-exit-kit` on the registry is still the older 0.1.1 converter-only CLI; `scan` is only available from source for now.
+
+### JS module
+
+```ts
+import { scan, summarize } from "./src/scanner";
+
+const findings = scan(text, { now: new Date() });
+// [{ match: "gpt-5", status: "retiring", days_until: 6, line: 3, column: 12,
+//    entry: { id: "openai:gpt-5", retire_date: "2026-12-11", replacement: "gpt-6.2-sol", source_url: "https://..." } }]
+summarize(findings); // { total, retired, retiring, items: [...] }
+```
+
+`createScanner(data)` takes any dataset with the same schema; `validateData(doc)` returns a list of problems (empty when valid).
+
+## How matching works
+
+- **Literal ids** (most entries) are matched as whole, case-sensitive tokens. An id may not be preceded by a letter, digit, `_` or `-`, or followed by one of those or by `.` plus a letter or digit. So `gpt-5` matches `"gpt-5"`, `model: gpt-5`, `openai/gpt-5` and `ft:gpt-5:...`, but not `gpt-5-mini`, `gpt-5.1`, `mygpt-5` or `GPT-5`.
+- **Regex patterns** are used for endpoints and features (for example `/v1/assistants`, `client.evals.`, `pmpt_...` prompt ids, `OpenAI-Beta: assistants=v2`).
+- **Status** is `retired` on or after `retire_date` and `retiring` before it, comparing UTC calendar days.
+- **Aliases.** Undated aliases are only flagged when the provider's page lists them (for example OpenAI lists `gpt-5` and `o3`; Anthropic's page says the `claude-sonnet-4-5` and `claude-opus-4-5` aliases are included). OpenAI's page lists only the dated GPT-4o and GPT-4.1 snapshots for Jan 14, 2027, so the bare `gpt-4o` and `gpt-4.1` aliases are not flagged.
+- **Platforms.** Dates are the provider's own API dates. Cloud resellers (Amazon Bedrock, Vertex AI, Azure) can use different ids and dates and are not covered.
+- **Google** lists the earliest possible shutdown date for Gemini API models; the entry notes say so.
+
+## The data file
+
+`data/deprecations.json` has a top-level `schema_version` (format of the file), `data_version` and `data_date` (when the sources were read), and an `entries` array. Each entry:
+
+| field | meaning |
+| --- | --- |
+| `id` | unique, `<provider>:<item>` |
+| `provider` | `openai`, `anthropic`, `google`, ... |
+| `item` | model id, endpoint or feature name |
+| `kind` | `model`, `endpoint` or `feature` |
+| `pattern_type` | `literal` (default) or `regex` |
+| `pattern` | the literal id, or a JavaScript regex source |
+| `retire_date` | ISO date the provider gives for shutdown / retirement |
+| `replacement` | the provider's recommended replacement, as stated |
+| `source_url` | the official page the entry was read from (https) |
+| `last_checked` | ISO date that page was read |
+| `notes` | optional caveats from the source |
+
+The JSON Schema is in [`data/deprecations.schema.json`](data/deprecations.schema.json), and `tests/schema.test.ts` enforces it (required fields, ISO dates, https official source URLs, compiling regexes, unique ids).
+
+Sources used for data version `2026.12.05` (all read Dec 5, 2026):
+
+- OpenAI: https://developers.openai.com/api/docs/deprecations (`platform.openai.com/docs/deprecations` redirects here)
+- Anthropic: https://platform.claude.com/docs/en/about-claude/model-deprecations (`docs.anthropic.com/...` redirects here)
+- Google Gemini API: https://ai.google.dev/gemini-api/docs/deprecations (currently redirects to `aistudio.google.com/docs/deprecations`)
+
+To update: re-read the official page, edit the entries, set `last_checked` on changed entries and bump `data_version` / `data_date`. Do not add entries from blogs, news or memory; cite the provider's own page.
+
+## Checks (extension point)
+
+The scanner is one **check** behind a small plugin interface in [`src/checks`](src/checks/README.md). Further checks (for example platform checks for Val Town and Deno Deploy) are planned to plug in there as separate modules with their own cited data. None are included yet.
+
+## Legacy: OpenAI Evals and prompt-object converters
+
+These were the original purpose of this repo. OpenAI shut down the Evals API and dashboard and `/v1/prompts` / reusable prompt objects on Nov 30, 2026 ([OpenAI deprecations page](https://developers.openai.com/api/docs/deprecations)). The converters still work on exports you already downloaded. The code lives in `src/legacy/converters`; the web page is `convert.html`. The `export` command needs the Evals API and will not work after the shutdown.
 
 - **Evals export → promptfoo.** For each eval you get a `promptfooconfig.yaml`, a `tests.yaml` with your dataset, a prompt file, any Python graders, a `baseline.json` of your old OpenAI results, and a `MIGRATION_REPORT.md`.
 - **Prompt objects → code.** Stored prompts (`v1/prompts`, with versions and variables) become plain TypeScript and Python functions you can keep in git.
-- **Read-only exporter.** `export` pulls evals, runs, output items and dataset files through the Evals API using GET requests only.
-- **Two front ends, one core.** A static web app that runs in the browser (files are never uploaded, and the page's Content-Security-Policy blocks network requests), and a Node CLI.
 
-This project is **free and open source** (MIT). There is no paid tier and the tool does not take payment. The web converter and the landing page collect no accounts and no files.
-
-More free dev tools are coming from GrandLime Labs. Follow [@GrandLimeLabs on X](https://x.com/GrandLimeLabs).
-
-The shutdown dates come from OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations), re-checked on Nov 19, 2026: the Evals dashboard, API and eval graders, plus `/v1/prompts` and reusable prompt objects, all shut down on **Nov 30, 2026**. This project is not affiliated with OpenAI or promptfoo.
-
-## What it does not do
+### What the converters do not do
 
 - It does not call any model and does not compute scores. `convert` and `prompts` never touch the network.
 - It does not migrate **Agent Builder** workflows. Export those from the Agent Builder UI (Code, then the Agents SDK).
 - It does not reproduce OpenAI's numbers. Approximate graders (see below) will score differently; the baseline is there to compare against, not to match.
 - Images, files and audio parts in prompts are dropped (text only). The report says when that happened.
 
-## Quick start
+### Quick start
 
 Requires Node 20+. The CLI is on npm as [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit):
 
@@ -54,7 +142,7 @@ npm run sample         # writes out/sample and out/sample-prompts
 npm run verify:promptfoo
 ```
 
-### CLI reference
+#### CLI reference
 
 ```
 openai-exit-kit export  --out <dir> [--max-output-items N]
@@ -63,9 +151,9 @@ openai-exit-kit prompts <path...> --out <dir>
 openai-exit-kit models
 ```
 
-`export` reads `OPENAI_API_KEY` (required) and optionally `OPENAI_PROJECT`, `OPENAI_ORG` and `OPENAI_BASE_URL`. It retries 429/5xx responses with backoff. The key is only sent to the base URL. If you want to inspect what it does, read `src/core/exporter.ts`: it is about 100 lines and only calls `GET /evals`, `/evals/{id}`, `/evals/{id}/runs`, `/evals/{id}/runs/{run}/output_items` and `/files/{id}/content`.
+`export` reads `OPENAI_API_KEY` (required) and optionally `OPENAI_PROJECT`, `OPENAI_ORG` and `OPENAI_BASE_URL`. It retries 429/5xx responses with backoff. The key is only sent to the base URL. If you want to inspect what it does, read `src/legacy/converters/exporter.ts`: it is about 100 lines and only calls `GET /evals`, `/evals/{id}`, `/evals/{id}/runs`, `/evals/{id}/runs/{run}/output_items` and `/files/{id}/content`.
 
-### Input layout
+#### Input layout
 
 `convert` accepts folders or files and works out what each file is from its contents, so the layout does not have to match. The exporter writes:
 
@@ -81,7 +169,7 @@ evals-export/
 
 Test data is recovered in this order: inline `file_content` on the run, the dataset file, then the `datasource_item` of each output item (this is all you get for runs that sampled stored completions or logs, and the report warns about it).
 
-### Prompt objects
+#### Prompt objects
 
 Accepted shapes (anything with `messages`, `input`, `instructions`, or `template`/`text`, optionally under `versions[]`):
 
@@ -93,7 +181,7 @@ Accepted shapes (anything with `messages`, `input`, `instructions`, or `template
 
 `variables` may be a list or an object of examples. `{{ var }}` becomes a function argument (`{{ plan.tier }}` becomes `planTier` / `plan_tier`). `developer` messages are written as `system`. Plain `.txt`/`.md` files with `{{var}}` placeholders work too. Output for each prompt: `ts/<name>.ts`, `py/<name>.py`, plus `prompts-manifest.json` and `MIGRATION_PROMPTS.md`. The tests check that the TypeScript passes `tsc --strict`, that it runs, and that the Python produces identical messages.
 
-## How graders are mapped
+### How graders are mapped
 
 | OpenAI grader | promptfoo | Fidelity |
 | --- | --- | --- |
@@ -107,9 +195,9 @@ Accepted shapes (anything with `messages`, `input`, `instructions`, or `template
 
 Manual graders fail on purpose so a result can never look green because a grader was not migrated. Every mapping and caveat is repeated in the generated `MIGRATION_REPORT.md`.
 
-Model ids that are being shut down are flagged in the reports from a dated table (`src/core/deprecations.ts`, sourced from OpenAI's deprecations page on Nov 10, 2026). `--replace-deprecated` swaps in OpenAI's suggested replacement.
+Model ids that are being shut down are flagged in the converter reports from the converter's own dated table (`src/legacy/converters/deprecations.ts`, an OpenAI-only snapshot read on Nov 10, 2026). `--replace-deprecated` swaps in the replacement listed there. That table is kept as is for the legacy converter; the scanner uses `data/deprecations.json`.
 
-## Verification that runs without a paid API
+### Verification that runs without a paid API
 
 `npm run verify:promptfoo` (also run in CI):
 
@@ -119,53 +207,32 @@ Model ids that are being shut down are flagged in the reports from a dated table
 
 Python graders that import third-party packages (the sample uses `rapidfuzz`) need them installed (`pip install rapidfuzz`), otherwise that assertion reports an import error.
 
-## Fixtures
+### Fixtures
 
 Everything in `fixtures/` is **synthetic**, shaped after the examples in OpenAI's Evals API reference. There is no real customer data. Regenerate with `npm run fixtures`. They cover all six grader types, `custom` and `stored_completions` data source configs, `completions` / `responses` / `jsonl` runs, `file_content` / `file_id` / `stored_completions` sources, and a shut-down judge model.
 
 ## Development
 
 ```bash
-npm run dev            # Vite dev server for the web app
-npm test               # vitest (core, graders, prompts, exporter, CLI end to end)
+npm run dev            # Vite dev server for the web app (scanner + legacy converter)
+npm test               # vitest: scanner, data schema, legacy converters, CLI end to end
 npm run typecheck
-npm run build
+npm run build          # dist/web and dist/cli
 ```
 
-Layout: `src/core` (parse, graders, convert, prompts, exporter, deprecations), `src/cli`, `web`, `fixtures`, `scripts`, `tests`.
+Layout: `data` (deprecations.json + schema), `src/scanner` (scan logic), `src/checks` (plugin seam), `src/legacy/converters` (parse, graders, convert, prompts, exporter, legacy deprecations table), `src/cli`, `web` (`index.html` scanner, `convert.html` legacy converter), `fixtures`, `scripts`, `tests`.
 
 ## Deploy the web app (static)
 
-`npm run build:web` writes `dist/web`. That folder is a two-page static site: the **landing page** at `index.html` and the **converter** at `convert.html`. Asset paths are relative, so it works under a sub-path (GitHub project Pages included).
+`npm run build:web` writes `dist/web`: the **scanner** at `index.html` and the legacy **converter** at `convert.html`. Asset paths are relative, so it works under a sub-path. Both pages are built with a Content-Security-Policy of `connect-src 'none'` and `form-action 'none'`. Never loosen it.
 
-The converter is built with a Content-Security-Policy of `connect-src 'none'` and `form-action 'none'`, so the browser blocks network requests and form posts from that page. The landing page uses the same policy. Never loosen the converter CSP.
+GitHub Pages is deployed from `main` by `.github/workflows/pages.yml`. For Cloudflare Pages: build command `npm run build:web`, output directory `dist/web`, `NODE_VERSION=22`.
 
-To hear about new releases, watch the repo (Watch → Custom → Releases) or follow the pinned Discussion.
-
-### GitHub Pages
-
-The site is deployed automatically from `main` by `.github/workflows/pages.yml` (Node 22, `npm ci`, Vite base `/openai-exit-kit/`):
-
-- Landing: https://grandlime-labs.github.io/openai-exit-kit/
-- Converter: https://grandlime-labs.github.io/openai-exit-kit/convert.html
-
-To deploy it yourself from a fork: set **Settings > Pages > Source: GitHub Actions**, then push `main` or run the workflow by hand.
-
-### Cloudflare Pages
-
-1. Cloudflare dashboard > Workers & Pages > Create > Pages > Connect to Git, and pick the repo.
-2. Build command: `npm run build:web`. Build output directory: `dist/web`. Environment variable `NODE_VERSION=22`.
-3. Optional custom domain: Pages project > Custom domains. If the domain's DNS is on Cloudflare this is automatic.
-
-Or without Git: `npm run build:web && npx wrangler pages deploy dist/web --project-name openai-exit-kit` (requires `wrangler login`).
-
-### npm package
-
-The CLI is published as the free public package [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) (`npx openai-exit-kit`). The tarball is the bundled CLI, README, and LICENSE; `prepack` rebuilds the CLI. Publishing the package does not add a paid tier.
+`preview/` holds a prebuilt copy of the web app (`npm run build:preview`) so the branch can be previewed without touching Pages. It is a build output; regenerate it after changing `web/` or `data/`.
 
 ## Contributing and security
 
-See `CONTRIBUTING.md` and `SECURITY.md`. The changelog starts at `CHANGELOG.md` (`v0.1.1`).
+See `CONTRIBUTING.md` and `SECURITY.md`. Changes are listed in `CHANGELOG.md`.
 
 ## License
 

@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Try it — OpenAI Exit Kit converter</title>
+  <title>Legacy: OpenAI Evals and prompt-object converter</title>
   <meta name="description" content="Free, open-source, runs in your browser. Convert an OpenAI Evals export to promptfoo configs and stored prompt objects to TypeScript/Python before the 2026-11-30 shutdown. Files never leave your machine." />
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <nav class="topnav">
-    <a class="brand" href="./index.html">OpenAI Exit Kit</a>
+    <a class="brand" href="./index.html">AI deprecation scanner</a>
     <a href="https://github.com/grandlime-labs/openai-exit-kit">GitHub</a>
   </nav>
   <header class="hero">
-    <p class="eyebrow">Free and open source. Nothing is uploaded.</p>
-    <h1>OpenAI is shutting down Evals and stored prompts on 2026-11-30. Get your work out first.</h1>
+    <p class="eyebrow">Legacy tool. Free and open source. Nothing is uploaded.</p>
+    <h1>Legacy: convert OpenAI Evals exports and stored prompt objects</h1>
+    <p class="fine">OpenAI shut down Evals and <code>/v1/prompts</code> on 2026-11-30. This converter still works on exports you already downloaded. For checking code against current deprecations, use the <a href="./index.html">scanner</a>.</p>
     <p class="sub">Drop in an Evals export and this page writes a promptfoo project for each eval (config, tests, migration report). Drop in stored prompt objects and it writes TypeScript and Python functions. The conversion runs in your browser; the page is built so it cannot make network requests.</p>
     <p class="fine">Source: <a href="https://developers.openai.com/api/docs/deprecations" rel="noopener">OpenAI deprecations page</a>. Check it yourself; dates can change.</p>
   </header>
@@ -66,7 +67,7 @@
       </ul>
     </section>
   </main>
-  <footer><p>MIT licensed. Free and open source. <a href="./index.html">Home</a> · <a href="https://github.com/grandlime-labs/openai-exit-kit">GitHub</a>. <span id="build-note"></span></p></footer>
+  <footer><p>MIT licensed. Free and open source. <a href="./index.html">Scanner</a> · <a href="https://github.com/grandlime-labs/openai-exit-kit">GitHub</a>. <span id="build-note"></span></p></footer>
   <script type="module" src="./main.ts"></script>
 </body>
 </html>

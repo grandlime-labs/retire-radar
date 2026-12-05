@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import type { InputFile } from "../src/core/types";
+import type { InputFile } from "../src/legacy/converters/types";
 
 export const ROOT = resolve(__dirname, "..");
 export const FIX = join(ROOT, "fixtures");

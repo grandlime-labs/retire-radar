@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapGrader, parseLinearFormula } from "../src/core/graders";
+import { mapGrader, parseLinearFormula } from "../src/legacy/converters/graders";
 import { runJsAssertion } from "./helpers";
 
 const OUT = "{{ sample.output_text }}";
