@@ -42,7 +42,7 @@ src/app.ts:12:34  gpt-5  [openai model] retiring 2026-12-11 (in 6 days)  ->  gpt
 
 `scan` skips dot-folders, `node_modules`, `dist`, `build`, `out`, `coverage`, `target`, `vendor`, binary files and files over 2 MB. It exits 1 if anything is flagged (use `--no-fail` to always exit 0). `--today YYYY-MM-DD` sets the date used for retired vs retiring.
 
-The npm package on the registry is still [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) 0.1.1 (converter-only). `scan` and the `retire-radar` command are available from source for now. Nothing has been published under the new name.
+The npm package on the registry is still [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) 0.1.1 (converter-only). `scan` and the `retire-radar` command are available from source for now.
 
 ### JS module
 
@@ -228,7 +228,7 @@ Layout: `data` (deprecations.json + schema), `src/scanner` (scan logic), `src/ch
 
 `npm run build:web` writes `dist/web`: the **scanner** at `index.html` and the legacy **converter** at `convert.html`. Asset paths are relative, so it works under a sub-path. Both pages are built with a Content-Security-Policy of `connect-src 'none'` and `form-action 'none'`. Never loosen it.
 
-GitHub Pages is deployed from `main` only, by `.github/workflows/pages.yml` (`npm run build:web`, output `dist/web`, base path set by `actions/configure-pages`). This branch does not change Pages settings or deploy the live site. For Cloudflare Pages: build command `npm run build:web`, output directory `dist/web`, `NODE_VERSION=22`.
+GitHub Pages is deployed from `main` by `.github/workflows/pages.yml` (`npm run build:web`, output `dist/web`, base path set by `actions/configure-pages`). The live site is https://grandlime-labs.github.io/retire-radar/. For Cloudflare Pages: build command `npm run build:web`, output directory `dist/web`, `NODE_VERSION=22`.
 
 ## Contributing and security
 

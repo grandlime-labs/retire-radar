@@ -7,11 +7,11 @@
   "author": "retire-radar contributors",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/grandlime-labs/openai-exit-kit.git"
+    "url": "git+https://github.com/grandlime-labs/retire-radar.git"
   },
-  "homepage": "https://grandlime-labs.github.io/openai-exit-kit/",
+  "homepage": "https://grandlime-labs.github.io/retire-radar/",
   "bugs": {
-    "url": "https://github.com/grandlime-labs/openai-exit-kit/issues"
+    "url": "https://github.com/grandlime-labs/retire-radar/issues"
   },
   "bin": {
     "retire-radar": "dist/cli/index.js",

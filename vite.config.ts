@@ -28,7 +28,7 @@ const cspPlugin = (): Plugin => ({
 
 // Multi-page: scanner at index.html, legacy converter at convert.html.
 // Default base is relative so local preview and non-Pages hosts work. The GitHub Pages
-// workflow sets GITHUB_PAGES_BASE to the project path (e.g. /openai-exit-kit/).
+// workflow sets GITHUB_PAGES_BASE to the project path (e.g. /retire-radar/).
 function pagesBase(): string {
   const raw = process.env.GITHUB_PAGES_BASE?.trim();
   if (!raw || raw === "./") return "./";
