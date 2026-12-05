@@ -42,7 +42,7 @@ src/app.ts:12:34  gpt-5  [openai model] retiring 2026-12-11 (in 6 days)  ->  gpt
 
 `scan` skips dot-folders, `node_modules`, `dist`, `build`, `out`, `coverage`, `target`, `vendor`, binary files and files over 2 MB. It exits 1 if anything is flagged (use `--no-fail` to always exit 0). `--today YYYY-MM-DD` sets the date used for retired vs retiring.
 
-The npm package on the registry is still [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) 0.1.1 (converter-only). `scan` and the `retire-radar` command are available from source for now.
+Install from npm with `npm i -g retire-radar` or run once with `npx retire-radar`. The package also provides the `openai-exit-kit` CLI alias. [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) on the registry is the previous name of this package.
 
 ### JS module
 
@@ -114,14 +114,14 @@ These were the original purpose of this repo. OpenAI shut down the Evals API and
 
 ### Quick start
 
-Requires Node 20+. From a clone of this repo, the command is `retire-radar` (or `openai-exit-kit`, the same binary). The registry package is still the older [`openai-exit-kit`](https://www.npmjs.com/package/openai-exit-kit) 0.1.1 converter-only CLI:
+Requires Node 20+. Install with `npm i -g retire-radar` or run `npx retire-radar`. The same package also installs the `openai-exit-kit` CLI alias:
 
 ```bash
 # 1. Export from OpenAI (read-only). Use a key for the project that owns the evals.
-OPENAI_API_KEY=sk-... node dist/cli/index.js export --out evals-export
+OPENAI_API_KEY=sk-... npx retire-radar export --out evals-export
 
 # 2. Convert to promptfoo projects (+ prompt objects if they are in the folder)
-node dist/cli/index.js convert evals-export --out promptfoo-out
+npx retire-radar convert evals-export --out promptfoo-out
 
 # 3. Validate without any API key, then run a real eval when you are ready.
 #    promptfoo will call your model provider; that provider bills you. This tool does not.

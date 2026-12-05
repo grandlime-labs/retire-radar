@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] — 0.2.0 (branch `scanner-refactor`)
+## [0.2.0] — 2026-12-05
 
 ### Added
 
@@ -15,7 +15,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
-- Rebranded the project to **retire-radar**, with the tagline "Paste your code and see which AI models, endpoints and features are retired or retiring, with the provider's date, replacement and source." The GitHub repository was renamed to `grandlime-labs/retire-radar` (the old repo URL redirects) and the Pages site is now https://grandlime-labs.github.io/retire-radar/. The npm package has not been republished under the new version yet; `openai-exit-kit` remains a CLI alias and the registry name.
+- Rebranded the project to **retire-radar**, with the tagline "Paste your code and see which AI models, endpoints and features are retired or retiring, with the provider's date, replacement and source." The GitHub repository was renamed to `grandlime-labs/retire-radar` (the old repo URL redirects) and the Pages site is now https://grandlime-labs.github.io/retire-radar/. The npm package name is [`retire-radar`](https://www.npmjs.com/package/retire-radar); `openai-exit-kit` remains a CLI alias in this package.
 - The legacy converter shutdown table is now built from the OpenAI model entries in `data/deprecations.json` (replacements such as `gpt-6.2-sol` for the GPT-5 / o3 family and `gpt-6-luna` for the dated GPT-4o / GPT-4.1 snapshots).
 - Removed the committed `preview/` web build. Pages still deploys from `main` only via `.github/workflows/pages.yml`.
 
